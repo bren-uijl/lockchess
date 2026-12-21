@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LockChess</string>
+    <string name="device_admin_label">LockChess vergrendelen</string>
+    <string name="device_admin_description">Alleen gebruikt wanneer je zelf op Vergrendel tikt. LockChess kan je PIN niet omzeilen.</string>
+</resources>
