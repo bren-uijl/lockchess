@@ -42,7 +42,7 @@ jobs:
           rm -rf /tmp/lockchess-wrapper
           mkdir -p /tmp/lockchess-wrapper
           cd /tmp/lockchess-wrapper
-          printf "rootProject.name = 'wrapper'\n" > settings.gradle.kts
+          printf 'rootProject.name = "wrapper"\n' > settings.gradle.kts
           printf "" > build.gradle.kts
           gradle --no-daemon wrapper --gradle-version "${GRADLE_VERSION}"
           cp gradlew gradlew.bat "${GITHUB_WORKSPACE}/"
