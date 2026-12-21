@@ -13,6 +13,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lockController = LockController(this)
+        lockController.applyLockScreenFlags()
         setContent {
             LockChessTheme {
                 LockChessApp(
