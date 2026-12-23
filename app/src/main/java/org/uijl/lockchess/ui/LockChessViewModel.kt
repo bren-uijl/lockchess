@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewModelScope
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.Square
@@ -203,5 +205,16 @@ class LockChessViewModel(application: Application) : AndroidViewModel(applicatio
     override fun onCleared() {
         saveSilently()
         super.onCleared()
+    }
+
+    companion object {
+        // The Activity and the accessibility overlay must edit the same game,
+        // not two independent ViewModels with different boards and clocks.
+        private val sharedStore = ViewModelStore()
+
+        fun get(application: Application): LockChessViewModel {
+            val factory = ViewModelProvider.AndroidViewModelFactory.getInstance(application)
+            return ViewModelProvider(sharedStore, factory).get(LockChessViewModel::class.java)
+        }
     }
 }

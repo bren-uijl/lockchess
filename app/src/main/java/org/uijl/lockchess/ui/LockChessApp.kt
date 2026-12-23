@@ -43,7 +43,8 @@ fun LockChessApp(
     viewModel: LockChessViewModel,
     onShowWhenLocked: () -> Unit,
     onLockNow: () -> Unit,
-    onUnlock: () -> Unit
+    onUnlock: () -> Unit,
+    onHideOverlay: () -> Unit = {}
 ) {
     val state by viewModel.state
     Scaffold(
@@ -116,14 +117,15 @@ fun LockChessApp(
                 OutlinedButton(onClick = viewModel::restoreFromUser, modifier = Modifier.weight(1f)) { Text("Herstellen") }
             }
 
-            Text("Vergrendelscherm (alleen op eigen tik)", style = MaterialTheme.typography.titleSmall)
+            Text("Overlay en vergrendelen (alleen op eigen tik)", style = MaterialTheme.typography.titleSmall)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onShowWhenLocked, modifier = Modifier.weight(1f)) { Text("Toon hier") }
-                OutlinedButton(onClick = onLockNow, modifier = Modifier.weight(1f)) { Text("Vergrendel") }
+                OutlinedButton(onClick = onShowWhenLocked, modifier = Modifier.weight(1f)) { Text("Overlay toon") }
+                OutlinedButton(onClick = onHideOverlay, modifier = Modifier.weight(1f)) { Text("Overlay uit") }
             }
+            OutlinedButton(onClick = onLockNow, modifier = Modifier.fillMaxWidth()) { Text("Vergrendel") }
             OutlinedButton(onClick = onUnlock, modifier = Modifier.fillMaxWidth()) { Text("Ontgrendel via systeem") }
             Text(
-                text = "LockChess omzeilt geen PIN of andere beveiliging. Test het gedrag op je eigen toestel.",
+                text = "Overlay toon gebruikt een echte accessibility-overlay. Schakel LockChess eenmalig in bij Toegankelijkheid. Android blijft vergrendeld; je PIN, patroon of wachtwoord wordt niet omzeild.",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(12.dp))
