@@ -48,24 +48,22 @@ class LockChessOverlayService : AccessibilityService() {
         // AccessibilityService supplies its overlay token to this WindowManager.
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         lockController = LockController(this)
-        if (LockOverlayController.isRequested(this)) showOverlay()
+        if (consumePendingShow()) showOverlay()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (overlayView == null && LockOverlayController.isRequested(this)) {
-            showOverlay()
-        }
-    }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        cancelPendingShow()
         hideOverlay()
         if (running === this) running = null
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        cancelPendingShow()
         hideOverlay()
         if (running === this) running = null
         lockController = null
@@ -156,6 +154,7 @@ class LockChessOverlayService : AccessibilityService() {
     }
 
     fun hideOverlay() {
+        cancelPendingShow()
         if (Looper.myLooper() != Looper.getMainLooper()) {
             mainHandler.post { hideOverlay() }
             return
@@ -223,7 +222,28 @@ class LockChessOverlayService : AccessibilityService() {
         @Volatile
         private var running: LockChessOverlayService? = null
 
-        fun showIfRunning(): Boolean = running?.showOverlay() ?: false
+        @Volatile
+        private var pendingShow = false
+
+        fun requestShow() {
+            pendingShow = true
+        }
+
+        fun cancelPendingShow() {
+            pendingShow = false
+        }
+
+        fun consumePendingShow(): Boolean {
+            val requested = pendingShow
+            pendingShow = false
+            return requested
+        }
+
+        fun showIfRunning(): Boolean {
+            val service = running ?: return false
+            consumePendingShow()
+            return service.showOverlay()
+        }
 
         fun hideIfRunning() {
             running?.hideOverlay()

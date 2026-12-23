@@ -12,11 +12,11 @@ import org.uijl.lockchess.R
 
 /** User-visible control for the explicit LockChess accessibility overlay. */
 class LockOverlayController(private val context: Context) {
-    private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-
     /** Request the overlay and open the system setting when the service is not running. */
     fun show(): Boolean {
-        preferences.edit().putBoolean(KEY_REQUESTED, true).apply()
+        // A pending request lives only in this process and is consumed once.
+        // It must never reappear from an old preference after a reboot.
+        LockChessOverlayService.requestShow()
         if (LockChessOverlayService.showIfRunning()) return true
         openAccessibilitySettings()
         return false
@@ -24,7 +24,7 @@ class LockOverlayController(private val context: Context) {
 
     /** Hide the overlay and cancel a pending request. */
     fun hide() {
-        preferences.edit().putBoolean(KEY_REQUESTED, false).apply()
+        LockChessOverlayService.cancelPendingShow()
         LockChessOverlayService.hideIfRunning()
     }
 
@@ -39,13 +39,6 @@ class LockOverlayController(private val context: Context) {
     }
 
     companion object {
-        private const val PREFERENCES = "lockchess-overlay"
-        private const val KEY_REQUESTED = "overlay-requested"
-
-        fun isRequested(context: Context): Boolean =
-            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-                .getBoolean(KEY_REQUESTED, false)
-
         fun isServiceEnabled(context: Context): Boolean {
             val manager = context.getSystemService(AccessibilityManager::class.java) ?: return false
             val expected = ComponentName(context, LockChessOverlayService::class.java)
