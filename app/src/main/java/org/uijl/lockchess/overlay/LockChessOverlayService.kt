@@ -17,12 +17,12 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.ViewTreeLifecycleOwner
-import androidx.lifecycle.ViewTreeViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import org.uijl.lockchess.R
 import org.uijl.lockchess.lock.LockController
 import org.uijl.lockchess.ui.LockChessApp
@@ -89,9 +89,9 @@ class LockChessOverlayService : AccessibilityService() {
         val owner = OverlayOwner()
         val view = ComposeView(this)
         owner.attach()
-        ViewTreeLifecycleOwner.set(view, owner)
-        ViewTreeSavedStateRegistryOwner.set(view, owner)
-        ViewTreeViewModelStoreOwner.set(view, owner)
+        view.setViewTreeLifecycleOwner(owner)
+        view.setViewTreeSavedStateRegistryOwner(owner)
+        view.setViewTreeViewModelStoreOwner(owner)
         owner.resume()
 
         val controller = lockController ?: LockController(this).also { lockController = it }
