@@ -38,7 +38,10 @@ class LockChessOverlayInstrumentedTest {
     fun lockedOverlayAcceptsRealTouchInput() {
         instrumentation = InstrumentationRegistry.getInstrumentation()
         outputDir = File(instrumentation.targetContext.filesDir, "lock-screen")
-        check(outputDir.isDirectory || outputDir.mkdirs()) { "Could not create ${outputDir.absolutePath}" }
+        if (outputDir.exists()) {
+            check(outputDir.deleteRecursively()) { "Could not clear ${outputDir.absolutePath}" }
+        }
+        check(outputDir.mkdirs()) { "Could not create ${outputDir.absolutePath}" }
         try {
             automation = instrumentation.getUiAutomation(
                 UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
@@ -49,6 +52,7 @@ class LockChessOverlayInstrumentedTest {
             automation.serviceInfo = serviceInfo
             keyguardManager = instrumentation.targetContext.getSystemService(KeyguardManager::class.java)
             readDisplaySize()
+            rebindAccessibilityServiceAfterInstrumentationStart()
 
             val launch = Intent(instrumentation.targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -112,6 +116,39 @@ class LockChessOverlayInstrumentedTest {
             File(outputDir, "manifest.txt").writeText(
                 names.joinToString(separator = "\n", postfix = if (names.isEmpty()) "" else "\n"),
                 Charsets.UTF_8
+            )
+        }
+    }
+
+    private fun rebindAccessibilityServiceAfterInstrumentationStart() {
+        // `am instrument` force-stops the target package before this test runs.
+        // That also unbinds its enabled accessibility service. Reapply the existing
+        // secure setting now, without changing the production service or its preferences.
+        val original = shell("settings get secure enabled_accessibility_services").trim()
+        check(original != "null" && original.matches(Regex("[A-Za-z0-9_./:-]+"))) {
+            "Unexpected enabled_accessibility_services value"
+        }
+        check(original.split(":").any { it == SERVICE || it == SERVICE_SHORT }) {
+            "LockChess is absent from enabled_accessibility_services"
+        }
+        val evidence = StringBuilder()
+            .append("before=").append(original).append('\n')
+            .append("command: settings put secure enabled_accessibility_services ''\n")
+        shell("settings put secure enabled_accessibility_services ''")
+        Thread.sleep(750L)
+        evidence.append("command: settings put secure enabled_accessibility_services ")
+            .append(original).append('\n')
+        shell("settings put secure enabled_accessibility_services $original")
+        var lastDump = ""
+        try {
+            waitUntil("LockChess accessibility service rebind", 20_000L) {
+                lastDump = shell("dumpsys accessibility")
+                lastDump.contains("Bound services:{Service[label=LockChess-overlay")
+            }
+        } finally {
+            evidence.append("last dumpsys accessibility:\n").append(lastDump)
+            File(outputDir, "accessibility-rebind.txt").writeText(
+                evidence.toString(), Charsets.UTF_8
             )
         }
     }
@@ -262,11 +299,13 @@ class LockChessOverlayInstrumentedTest {
 
     private fun waitUntil(description: String, timeoutMillis: Long = 15_000L, condition: () -> Boolean) {
         val deadline = SystemClock.uptimeMillis() + timeoutMillis
-        var lastError: RuntimeException? = null
+        var lastError: Throwable? = null
         while (SystemClock.uptimeMillis() < deadline) {
             try {
                 if (condition()) return
             } catch (error: RuntimeException) {
+                lastError = error
+            } catch (error: AssertionError) {
                 lastError = error
             }
             Thread.sleep(200L)
@@ -496,6 +535,8 @@ class LockChessOverlayInstrumentedTest {
 
     companion object {
         private const val PACKAGE = "org.uijl.lockchess"
+        private const val SERVICE = "org.uijl.lockchess/org.uijl.lockchess.overlay.LockChessOverlayService"
+        private const val SERVICE_SHORT = "org.uijl.lockchess/.overlay.LockChessOverlayService"
         private const val OVERLAY_TITLE = "LockChess overlay"
         private const val PIECES = "♙♘♗♖♕♔♟♞♝♜♛♚"
     }
