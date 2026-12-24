@@ -50,8 +50,8 @@ jobs:
           cp gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties "${GITHUB_WORKSPACE}/gradle/wrapper/"
           chmod +x "${GITHUB_WORKSPACE}/gradlew"
           cd "${GITHUB_WORKSPACE}"
-      - name: Run unit tests, deep perft, and assembleDebug
-        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug -PfullPerft=true
+      - name: Run unit tests, deep perft, and assemble debug app and androidTest
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest -PfullPerft=true
       - name: Verify signature and offline permissions
         run: |
           set -euo pipefail
@@ -65,6 +65,18 @@ jobs:
           fi
           if grep -Eq 'android.permission.(ACCESS|CHANGE)_.*NETWORK|android.permission.CHANGE_WIFI_STATE' /tmp/lockchess-permissions.txt; then
             echo 'Forbidden network permission found' >&2
+            exit 1
+          fi
+          if grep -q 'android.permission.SYSTEM_ALERT_WINDOW' /tmp/lockchess-permissions.txt; then
+            echo 'Forbidden SYSTEM_ALERT_WINDOW permission found' >&2
+            exit 1
+          fi
+          TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          test -s "${TEST_APK}"
+          "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/apksigner" verify --verbose --print-certs "${TEST_APK}"
+          "${ANDROID_HOME}/build-tools/${BUILD_TOOLS_VERSION}/aapt" dump permissions "${TEST_APK}" | tee /tmp/lockchess-androidtest-permissions.txt
+          if grep -Eq 'android.permission.(INTERNET|SYSTEM_ALERT_WINDOW)|android.permission.(ACCESS|CHANGE)_.*NETWORK|android.permission.CHANGE_WIFI_STATE' /tmp/lockchess-androidtest-permissions.txt; then
+            echo 'Forbidden permission found in the androidTest APK' >&2
             exit 1
           fi
       - name: Upload debug APK
