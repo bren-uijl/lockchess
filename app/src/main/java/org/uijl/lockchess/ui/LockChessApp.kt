@@ -27,12 +27,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.PieceType
 import java.util.Locale
+import org.uijl.lockchess.R
 import org.uijl.lockchess.game.ClockPreset
 import org.uijl.lockchess.game.GameUiState
 import org.uijl.lockchess.game.PlayerColor
@@ -65,7 +67,7 @@ fun LockChessApp(
                 Text("Vergrendel")
             }
             Text(
-                text = lockNotice ?: "Nog niet vergrendeld; je vergrendeling blijft actief.",
+                text = lockNotice ?: stringResource(R.string.lock_status_idle),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold
             )

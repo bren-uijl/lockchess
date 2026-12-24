@@ -62,6 +62,8 @@ class LockChessOverlayInstrumentedTest {
             clickText("Zonder klok")
             scrollToTop()
             waitVisibleText("Nieuw spel gestart")
+            waitVisibleText("Nog niet vergrendeld. Tik op Vergrendel.")
+            record("ACTION: honest idle status visible before locking")
             assertPiece(6, 4, true, "initial e2")
             assertPiece(4, 4, false, "initial e4")
             capture("00-before-lock")
