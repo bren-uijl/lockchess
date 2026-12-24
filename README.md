@@ -1,25 +1,47 @@
 # LockChess
 
-LockChess is a native Kotlin/Compose Android chess board for two real players sharing one device. It is fully offline: the app has no INTERNET permission, accounts, server, chat, invitations, matchmaking, or computer opponent. The interface is Dutch.
+LockChess is een native Kotlin/Compose Android-schaakbord voor twee spelers op één apparaat. De app werkt volledig offline en heeft geen accounts, server, chat, uitnodigingen, matchmaking of computertegenstander. De interface is Nederlands.
 
-## Build
+## Bouwen en CI
 
-The intended toolchain is Gradle 9.7.1, Android Gradle Plugin 9.1.1, Kotlin 2.3.21, JDK 17, compileSdk 37, targetSdk 36 and minSdk 27. Chesslib 1.3.7 is loaded from JitPack under Apache-2.0.
+De vaste toolchain is Gradle 9.7.1, Android Gradle Plugin 9.1.1, Kotlin 2.3.21, JDK 17, compileSdk 37, targetSdk 36 en minSdk 27. Chesslib 1.3.7 komt via JitPack onder Apache-2.0.
 
-GitHub Actions runs the unit tests (including deep perft), assembles the debug APK, verifies its signature with `apksigner`, dumps permissions with `aapt`, rejects INTERNET, and uploads `lockchess-debug-apk`.
+GitHub Actions voert de unit tests inclusief deep perft uit, bouwt de debug-APK en androidTest-APK, controleert hun handtekeningen en weigert `INTERNET`, `SYSTEM_ALERT_WINDOW` en netwerkstatusrechten. Android-builds horen uitsluitend in Actions, niet in de Vibe-sandbox of op de Pi.
 
-## Lock-screen boundary
+## Vergrendelen en de accessibility-overlay
 
-The lock action is always initiated by the user. The launcher activity declares `showWhenLocked="true"` and `turnScreenOn="true"` in the manifest and also applies `setShowWhenLocked(true)` and `setTurnScreenOn(true)` before Compose creates the UI. "Toon hier" enables a private keep-screen-on preference. "Vergrendel" uses `DevicePolicyManager.lockNow()` when the user has enabled the app's `force-lock` device-admin policy, turns the screen on, and immediately reorders the existing activity to the front. The full interface is the same Compose activity, not an overlay or background service.
+De vergrendelactie begint altijd met een expliciete tik op **Vergrendel**. Hiervoor moet de gebruiker zelf:
 
-While that activity is resumed it can occlude the system keyguard, so the app remains visible and operable while Android stays locked. The explicit unlock button is the only place that calls `requestDismissKeyguard()`. The app never bypasses a PIN, pattern, password, or other secure keyguard. Physical-device behavior, especially screen wake and manufacturer-specific keyguard policy, still requires testing on the device itself.
+1. het apparaatbeheer van LockChess met uitsluitend de policy `force-lock` activeren; en
+2. de accessibilityservice **LockChess-overlay** inschakelen bij Android-toegankelijkheid.
 
-## Emulator validation
+Als een voorwaarde ontbreekt, opent de app het bijbehorende systeemscherm en meldt de status wat nog moet gebeuren. De app activeert apparaatbeheer of accessibility niet stilletjes zelf.
 
-The app source at `d39b854762c770ab3ceccb280585e6bfcbd3da62` passed [LockChess CI](https://github.com/bren-uijl/lockchess/actions/runs/50780713703) and the isolated [redroid 15 simulator run](https://github.com/bren-uijl/ios-launcher-sim/actions/runs/50788903854). The simulator run passed eleven unit tests including deep perft and produced ten baseline PASS lines and seven lock-screen PASS lines. Raw system dumps verified a secure keyguard that stayed locked and occluded without a dismissal request, display ON immediately and after five seconds, resumed `MainActivity`, and a legal move with SAN update while locked. The evidence artifact has SHA-256 `5358d17a7922bab659e7e8fc87e49e67311815c9fe9d23f2c9ee861a513d33fd`.
+Bij een complete configuratie toont `LockChessOverlayService` eerst de volledige Compose-interface in een echte `AccessibilityService`-window van het type `TYPE_ACCESSIBILITY_OVERLAY`. Daarna roept `LockController` `DevicePolicyManager.lockNow()` aan. De Activity en de overlay delen dezelfde ViewModel, zodat bord, klokken en zetten niet uiteenlopen.
 
-This is emulator evidence only, not a claim of universal behavior on physical devices.
+De overlay gebruikt windowvlaggen voor zichtbaarheid boven de keyguard, scherm aanhouden en het scherm aanzetten, plus een eigen wake lock. Dit is geen vervanging door een `MainActivity` met `showWhenLocked`, screen-pinning of een gewone systeemoverlay. De app vraagt nooit `requestDismissKeyguard()` en omzeilt geen PIN, patroon of wachtwoord.
 
-## Save format
+`LockController` meldt eerst dat het verzoek is verzonden en controleert daarna via `KeyguardManager` of Android de keyguard werkelijk heeft vergrendeld. De interface onderscheidt een bevestigde secure keyguard, een vergrendeling zonder secure keyguard en een verzoek zonder bevestiging. Vóór de eerste actie staat er eerlijk: “Nog niet vergrendeld. Tik op Vergrendel.”
 
-A save contains the initial FEN, every UCI move and its SAN, clock snapshots, result state, and the expected final FEN. Restoring replays every move from the initial FEN, recomputes and compares every SAN, and rejects any mismatch instead of trusting the saved board.
+De service heeft `canRetrieveWindowContent="false"`. `onAccessibilityEvent` doet niets en de overlay opent nooit automatisch vanuit een accessibility-event of een oude preference. Een show-request bestaat alleen in het actieve proces, wordt één keer verbruikt en wordt geannuleerd als de service niet draait. De app heeft geen `INTERNET`- of `SYSTEM_ALERT_WINDOW`-recht.
+
+## Emulatorvalidatie
+
+De applicatiecode in commit `3505d254ab3e73d1e0ca4759de25d74fff7a3097` is gecontroleerd met:
+
+- [LockChess CI run 51597216500](https://github.com/bren-uijl/lockchess/actions/runs/51597216500);
+- [geïsoleerde redroid-simulatorrun 51597801235](https://github.com/bren-uijl/ios-launcher-sim/actions/runs/51597801235) op simulatorcommit `e79ec1e5370a1e62e219724dfb4ff08c789a1d5f`.
+
+De simulatorrun doorliep zowel de offline regressietest als de accessibility-overlaytest volledig. Het bewijsartefact is `17773552767` met SHA-256 `adfe2a2a256a740b84228516931adbee3e3dadf243c4d5cbb3a30bda0810a40d`; het joblog heeft SHA-256 `8b6eb4d8fb5ef4db649bcf579084c74ea15e79eaa3630f3cabc055201b0fefbf`. Onafhankelijke controle van de bewaarde ruwe dumps en XML bevestigde:
+
+- display ON direct en vijf seconden na het vergrendelen;
+- een secure keyguard met `showing=true`, `goingAway=false` en zonder dismissal;
+- een zichtbare en gefocuste interactieve window van type 4 met de titel `LockChess overlay`;
+- exact één zichtbare **Vergrendel**-actie en de eerlijke idle- en bevestigde lockstatussen;
+- een legale e2-e4-zet via echte `MotionEvent`-input, de automatische bordflip en zichtbare SAN `1. e4`.
+
+De screenshots vóór het vergrendelen, direct daarna, na vijf seconden en na de zet zijn ook visueel gecontroleerd. Dit is uitsluitend emulatorbewijs voor de vastgepinde commits, geen claim over universeel gedrag op fysieke apparaten. Commits die alleen documentatie wijzigen, veranderen de applicatiecode niet; iedere commit wordt opnieuw via dezelfde Actions-route gecontroleerd.
+
+## Opslagformaat
+
+Een opslagbestand bevat de begin-FEN, iedere UCI-zet met SAN, klokstanden, de resultaatstatus en de verwachte eind-FEN. Herstellen speelt alle zetten vanaf de begin-FEN opnieuw af, berekent iedere SAN opnieuw en verwerpt iedere afwijking in plaats van het opgeslagen bord zonder controle te vertrouwen.
