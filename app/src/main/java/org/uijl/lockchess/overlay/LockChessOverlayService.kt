@@ -28,7 +28,6 @@ import org.uijl.lockchess.lock.LockController
 import org.uijl.lockchess.ui.LockChessApp
 import org.uijl.lockchess.ui.LockChessTheme
 import org.uijl.lockchess.ui.LockChessViewModel
-import org.uijl.lockchess.ui.MainActivity
 
 /**
  * A real, user-enabled accessibility overlay. It does not dismiss the keyguard or
@@ -93,14 +92,14 @@ class LockChessOverlayService : AccessibilityService() {
         owner.resume()
 
         val controller = lockController ?: LockController(this).also { lockController = it }
+        val viewModel = LockChessViewModel.get(application)
         view.setContent {
             LockChessTheme {
                 LockChessApp(
-                    viewModel = LockChessViewModel.get(application),
-                    onShowWhenLocked = { showOverlay() },
-                    onHideOverlay = { LockOverlayController(this@LockChessOverlayService).hide() },
-                    onLockNow = { controller.lockNowOrRequestAdmin() },
-                    onUnlock = { unlockViaSystem() }
+                    viewModel = viewModel,
+                    onLockNow = {
+                        controller.lockNowOrRequestAdmin(viewModel::setLockNotice)
+                    }
                 )
             }
         }
@@ -175,20 +174,6 @@ class LockChessOverlayService : AccessibilityService() {
         releaseWakeLock()
     }
 
-    private fun unlockViaSystem() {
-        // This is an explicit user action. Hide our window and let Android show
-        // its own authentication UI; no credential is read or bypassed.
-        LockOverlayController(this).hide()
-        val intent = Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(MainActivity.EXTRA_REQUEST_UNLOCK, true)
-        try {
-            startActivity(intent)
-        } catch (error: Exception) {
-            Log.w(TAG, "Could not open the system unlock flow", error)
-        }
-    }
-
     @Suppress("DEPRECATION")
     private fun overlayFlags(): Int =
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -239,8 +224,8 @@ class LockChessOverlayService : AccessibilityService() {
             return requested
         }
 
-        fun showIfRunning(): Boolean {
-            val service = running ?: return false
+        fun showIfRunning(): Boolean? {
+            val service = running ?: return null
             consumePendingShow()
             return service.showOverlay()
         }

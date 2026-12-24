@@ -12,14 +12,22 @@ import org.uijl.lockchess.R
 
 /** User-visible control for the explicit LockChess accessibility overlay. */
 class LockOverlayController(private val context: Context) {
-    /** Request the overlay and open the system setting when the service is not running. */
-    fun show(): Boolean {
+    enum class ShowResult {
+        SHOWN,
+        NOT_RUNNING,
+        FAILED
+    }
+
+    /** Show only after this explicit action; never reopen settings from a stale request. */
+    fun show(): ShowResult {
         // A pending request lives only in this process and is consumed once.
         // It must never reappear from an old preference after a reboot.
         LockChessOverlayService.requestShow()
-        if (LockChessOverlayService.showIfRunning()) return true
-        openAccessibilitySettings()
-        return false
+        val shown = LockChessOverlayService.showIfRunning() ?: run {
+            LockChessOverlayService.cancelPendingShow()
+            return ShowResult.NOT_RUNNING
+        }
+        return if (shown) ShowResult.SHOWN else ShowResult.FAILED
     }
 
     /** Hide the overlay and cancel a pending request. */
@@ -28,13 +36,15 @@ class LockOverlayController(private val context: Context) {
         LockChessOverlayService.hideIfRunning()
     }
 
-    fun openAccessibilitySettings() {
+    fun openAccessibilitySettings(): Boolean {
         val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
+        return try {
             context.startActivity(intent)
+            true
         } catch (_: Exception) {
             Toast.makeText(context, R.string.overlay_settings_error, Toast.LENGTH_LONG).show()
+            false
         }
     }
 

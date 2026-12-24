@@ -24,7 +24,13 @@ class LockChessViewModel(application: Application) : AndroidViewModel(applicatio
     private val controller = GameController()
     private val mutableState = mutableStateOf(GameUiState())
     val state: State<GameUiState> = mutableState
+    private val mutableLockNotice = mutableStateOf<String?>(null)
+    val lockNotice: State<String?> = mutableLockNotice
     private var notice: String? = null
+
+    fun setLockNotice(message: String) {
+        mutableLockNotice.value = message
+    }
 
     init {
         controller.newGame(ClockPreset.UNTIMED, now())

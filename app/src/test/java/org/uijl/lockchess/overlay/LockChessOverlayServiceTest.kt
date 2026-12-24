@@ -2,6 +2,7 @@ package org.uijl.lockchess.overlay
 
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,7 +32,7 @@ class LockChessOverlayServiceTest {
     fun `missing running service leaves the explicit request pending`() {
         LockChessOverlayService.requestShow()
 
-        assertFalse(LockChessOverlayService.showIfRunning())
+        assertNull(LockChessOverlayService.showIfRunning())
         assertTrue(LockChessOverlayService.consumePendingShow())
         assertFalse(LockChessOverlayService.consumePendingShow())
     }

@@ -5,8 +5,17 @@
     <string name="device_admin_description">Alleen gebruikt wanneer je zelf op Vergrendel tikt. LockChess kan je PIN niet omzeilen.</string>
     <string name="device_admin_explanation">LockChess gebruikt deze alleen als je zelf op Vergrendel tikt. Je PIN blijft actief.</string>
     <string name="overlay_service_label">LockChess-overlay</string>
-    <string name="overlay_service_description">Toont LockChess alleen nadat je in de app op Overlay toon of Vergrendel hebt getikt. De overlay leest geen schermcontent en omzeilt geen PIN, patroon of wachtwoord.</string>
+    <string name="overlay_service_description">Toont LockChess alleen nadat je in de app op Vergrendel hebt getikt. De overlay leest geen schermcontent en omzeilt geen PIN, patroon of wachtwoord.</string>
     <string name="overlay_settings_error">De toegankelijkheidsinstellingen konden niet worden geopend.</string>
-    <string name="overlay_start_error">De overlay kon niet worden geopend. Controleer of LockChess bij Toegankelijkheid is ingeschakeld.</string>
-    <string name="overlay_required">Schakel eerst de LockChess-overlay in via Toegankelijkheid en tik daarna opnieuw op Vergrendel.</string>
+    <string name="overlay_start_error">De overlay kon niet worden geopend. LockChess heeft niet vergrendeld.</string>
+    <string name="lock_status_admin_required">Nog niet vergrendeld. Activeer apparaatbeheer en tik daarna opnieuw op Vergrendel.</string>
+    <string name="lock_status_admin_error">Nog niet vergrendeld. Apparaatbeheer kon niet worden geopend.</string>
+    <string name="lock_status_overlay_required">Nog niet vergrendeld. Schakel LockChess-overlay in bij Toegankelijkheid en tik daarna opnieuw.</string>
+    <string name="lock_status_overlay_error">Nog niet vergrendeld. De accessibility-overlay kon niet worden geopend.</string>
+    <string name="lock_status_settings_error">Nog niet vergrendeld. Toegankelijkheidsinstellingen konden niet worden geopend.</string>
+    <string name="lock_status_requested">Vergrendelverzoek verzonden; bevestiging volgt.</string>
+    <string name="lock_status_confirmed">Vergrendeld bevestigd; je vergrendeling blijft actief.</string>
+    <string name="lock_status_insecure">Vergrendeld zonder secure keyguard; stel een PIN of patroon in.</string>
+    <string name="lock_status_not_confirmed">Vergrendelverzoek verzonden, maar nog niet door Android bevestigd.</string>
+    <string name="lock_status_error">Vergrendelen mislukt. Controleer apparaatbeheer en de overlay.</string>
 </resources>

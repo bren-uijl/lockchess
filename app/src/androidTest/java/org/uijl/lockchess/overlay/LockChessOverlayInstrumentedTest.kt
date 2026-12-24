@@ -72,6 +72,8 @@ class LockChessOverlayInstrumentedTest {
                 keyguardManager.isKeyguardLocked && findOverlayWindow() != null
             }
             assertTrue("The emulator keyguard must be secure", keyguardManager.isKeyguardSecure)
+            waitVisibleText("Vergrendeld bevestigd; je vergrendeling blijft actief.")
+            record("ACTION: honest secure-lock confirmation visible in the overlay")
             waitVisibleText("LockChess")
             scrollToTop()
             assertPiece(6, 4, true, "e2 in the first locked rendering")
